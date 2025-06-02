@@ -11,8 +11,7 @@
  *********************/
 #include "lv_port_disp_template.h"
 #include "../../lvgl.h"
-#include "LCD_1in54.h"
-#include "GUI_Paint.h"
+#include "tft.h"
 /*********************
  *      DEFINES
  *********************/
@@ -54,15 +53,15 @@ void lv_port_disp_init(void)
      *----------------------------*/
 
     /* Example for 1) */
-    //static lv_disp_draw_buf_t draw_buf_dsc_1;
-    //static lv_color_t buf_1[LCD_1IN54_WIDTH * 10];                          /*A buffer for 10 rows*/
-    //lv_disp_draw_buf_init(&draw_buf_dsc_1, buf_1, NULL, LCD_1IN54_WIDTH * 10);   /*Initialize the display buffer*/
+   // static lv_disp_draw_buf_t draw_buf_dsc_1;
+   // static lv_color_t buf_1[SCREEN_WIDTH * 10];                          /*A buffer for 10 rows*/
+   // lv_disp_draw_buf_init(&draw_buf_dsc_1, buf_1, NULL, SCREEN_WIDTH * 10);   /*Initialize the display buffer*/
 
     /* Example for 2) */
     static lv_disp_draw_buf_t draw_buf_dsc_2;
-    static lv_color_t buf_2_1[LCD_1IN54_WIDTH * 10];                        /*A buffer for 10 rows*/
-    static lv_color_t buf_2_2[LCD_1IN54_WIDTH * 10];                        /*An other buffer for 10 rows*/
-    lv_disp_draw_buf_init(&draw_buf_dsc_2, buf_2_1, buf_2_2, LCD_1IN54_WIDTH * 10);   /*Initialize the display buffer*/
+    static lv_color_t buf_2_1[SCREEN_WIDTH * 10];                        /*A buffer for 10 rows*/
+    static lv_color_t buf_2_2[SCREEN_WIDTH * 10];                        /*An other buffer for 10 rows*/
+    lv_disp_draw_buf_init(&draw_buf_dsc_2, buf_2_1, buf_2_2, SCREEN_WIDTH * 10);   /*Initialize the display buffer*/
 
     /* Example for 3) also set disp_drv.full_refresh = 1 below*/
     // static lv_disp_draw_buf_t draw_buf_dsc_3;
@@ -71,9 +70,9 @@ void lv_port_disp_init(void)
     // lv_disp_draw_buf_init(&draw_buf_dsc_3, buf_3_1, buf_3_2, LCD_1IN54_WIDTH * LCD_1IN54_HEIGHT);   /*Initialize the display buffer*/
 
     // Example for 4(直接操作显存)
-    //static lv_color_t buf_1[LCD_1IN54_WIDTH * LCD_1IN54_HEIGHT];                          /*A buffer for 10 rows*/
-    //static lv_disp_draw_buf_t draw_buf_dsc_4;
-    //lv_disp_draw_buf_init(&draw_buf_dsc_4, BlackImage, NULL, LCD_1IN54_WIDTH * LCD_1IN54_HEIGHT);
+    // static lv_color_t buf_1[SCREEN_WIDTH * SCREEN_HEIGHT];                          /*A buffer for 10 rows*/
+    // static lv_disp_draw_buf_t draw_buf_dsc_4;
+    // lv_disp_draw_buf_init(&draw_buf_dsc_4, get_screen_buf(), NULL, SCREEN_WIDTH * SCREEN_HEIGHT);
     /*-----------------------------------
      * Register the display in LVGL
      *----------------------------------*/
@@ -84,8 +83,8 @@ void lv_port_disp_init(void)
     /*Set up the functions to access to your display*/
 
     /*Set the resolution of the display*/
-    disp_drv.hor_res = LCD_1IN54_WIDTH;
-    disp_drv.ver_res = LCD_1IN54_HEIGHT;
+    disp_drv.hor_res = SCREEN_WIDTH;
+    disp_drv.ver_res = SCREEN_HEIGHT;
 
     /*Used to copy the buffer's content to the display*/
     disp_drv.flush_cb = disp_flush;
@@ -110,46 +109,10 @@ void lv_port_disp_init(void)
  *   STATIC FUNCTIONS
  **********************/
 
- UWORD* BlackImage;
 /*Initialize your display and the required peripherals.*/
 static void disp_init(void)
 {
     /*You code here*/
-    DEV_Delay_ms(100);
-    printf("LCD_1in54_test Demo\r\n");
-    dma_init();
-    if(DEV_Module_Init()!=0){
-        return -1;
-    }
-    DEV_SET_PWM(50);
-    /* LCD Init */
-    printf("1.54inch LCD demo...\r\n");
-    LCD_1IN54_Init(HORIZONTAL);
-    LCD_1IN54_Clear(WHITE);
-    
-    //LCD_SetBacklight(1023);
-    UDOUBLE Imagesize = LCD_1IN54_HEIGHT*LCD_1IN54_WIDTH*2;
-    int alignment = 4;
-    if((BlackImage = (UWORD *)malloc(Imagesize + alignment - 1)) == NULL) {
-        printf("Failed to apply for black memory...\r\n");
-        exit(0);
-    }
-    BlackImage = (UWORD *)(((uintptr_t)BlackImage + alignment - 1) & ~(alignment - 1));
-    // /*1.Create a new image cache named IMAGE_RGB and fill it with white*/
-    Paint_NewImage((UBYTE *)BlackImage,LCD_1IN54.WIDTH,LCD_1IN54.HEIGHT, 0, WHITE);
-    Paint_SetScale(65);
-    Paint_Clear(WHITE);
-    Paint_SetRotate(ROTATE_0);
-    Paint_Clear(WHITE);
-    
-    // /* GUI */
-    printf("drawing...\r\n");
-    // /*2.Drawing on the image*/
-    int  fade=250;
-    pwm_set_gpio_level(EPD_BL_PIN, fade*fade);
-    
-    Paint_DrawRectangle(0, 0, LCD_1IN54_WIDTH, LCD_1IN54_HEIGHT, RED, DOT_PIXEL_1X1, DRAW_FILL_FULL);
-    LCD_1IN54_DisplayWindows(0, 0, LCD_1IN54_WIDTH, LCD_1IN54_HEIGHT, BlackImage);
 }
 
 /*Flush the content of the internal buffer the specific area on the display
@@ -157,15 +120,39 @@ static void disp_init(void)
  *'lv_disp_flush_ready()' has to be called when finished.*/
 static void disp_flush(lv_disp_drv_t * disp_drv, const lv_area_t * area, lv_color_t * color_p)
 {
-    // printf("x1: %d, y1: %d, x2: %d, y2: %d\n", area->x1, area->y1, area->x2 + 1, area->y2 + 1);
+    // printf("disp_flush: sx: %d, sy: %d, ex: %d, ey: %d\n",  area->x1, area->y1, area->x2, area->y2);
+    uint16_t *tft_buf = get_screen_buf();
+  
+    int w = area->x2 - area->x1 + 1;
+    /*
+    for (int y = 0; y < h; y++) {
+        int screen_y = area->y1 + y;
+        for (int x = 0; x < w; x++) {
+            int screen_x = area->x1 + x;
+            uint16_t color = color_p->full;
+            color = (color >> 8) | ((color&0xFF) << 8);
+            tft_buf[screen_y * w + screen_x] = color;
+            color_p++;
+        }
+    }*/
+   
     for (int i = area->y1; i <= area->y2; i++) {
         for (int j = area->x1; j <= area->x2; j++) {
-            Paint_SetPixel(j, i, color_p->full);
+            uint16_t color = color_p->full;
+            color = (color >> 8) | ((color&0xFF) << 8);
+            tft_buf[i * w + j] = color;
             color_p++;
         }
     }
-    LCD_1IN54_DisplayWindows(area->x1, area->y1, area->x2 + 1, area->y2 + 1, BlackImage);
-    //LCD_1IN54_DMA_Display(BlackImage);
+
+    /*
+    for (int i = 0; i < SCREEN_WIDTH * SCREEN_HEIGHT; i++) {
+        tft_buf[i] = WHITE;
+    }*/
+
+    // tft_full_line(area->y1, area->y2 + 1);
+    tft_full_rectangle(area->x1, area->y1, area->x2 + 1, area->y2 + 1);
+    // tft_full_screen();
     lv_disp_flush_ready(disp_drv);
 }
 

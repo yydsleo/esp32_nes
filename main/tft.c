@@ -1,7 +1,7 @@
 #include "tft.h"
 #include "esp_log.h"
 #include <stdio.h>
-#define DMA_BLOCK_SIZE 1024*15
+#define DMA_BLOCK_SIZE 1024*4
 
 spi_device_handle_t spi_handle;
 void spi_init() {
@@ -59,8 +59,10 @@ void spi_write_data(uint8_t *data, uint32_t len) {
     spi_transaction_t t = {
         .length = len * 8,
         .tx_buffer = data,
+        .flags = 0,
     };
     esp_err_t ret = spi_device_transmit(spi_handle, &t);
+    // esp_err_t ret = spi_device_polling_transmit(spi_handle, &t);
     if (ret != ESP_OK) {
          ESP_LOGI("SPI", "write spi data failed");
     }
@@ -213,6 +215,7 @@ uint16_t *tft_buf = NULL;
 void tft_clear_screen(uint64_t color) {
     if (tft_buf == NULL)
         tft_buf = heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+
     tft_set_windows(0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1);
     CS_LOW();
     DC_HIGH();
@@ -224,4 +227,83 @@ void tft_clear_screen(uint64_t color) {
         spi_write_data((uint8_t*)tft_buf + i, DMA_BLOCK_SIZE);
     }
     CS_HIGH();
+}
+
+void tft_full_screen() {
+    if (tft_buf == NULL)
+        tft_buf = heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+    tft_set_windows(0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1);
+    CS_LOW();
+    DC_HIGH();
+    for (int i = 0; i < SCREEN_WIDTH * SCREEN_HEIGHT * 2; i += DMA_BLOCK_SIZE) {
+        spi_write_data((uint8_t*)tft_buf + i, DMA_BLOCK_SIZE);
+    }
+    CS_HIGH();
+}
+
+void tft_full_line(uint16_t sy, uint16_t ey) {
+
+    if (tft_buf == NULL) {
+        ESP_LOGI("tft", "tft_buf is null");
+        return;
+    }
+
+    tft_set_windows(0, sy, SCREEN_WIDTH - 1, ey - 1);
+    CS_LOW();
+    DC_HIGH();
+    int h = ey - sy;
+
+    for (int y = 0; y < h; y++) {
+        int addr = (sy + y) * SCREEN_WIDTH;
+        spi_write_data((uint8_t*)&tft_buf[addr], SCREEN_WIDTH * 2);
+    }
+    CS_HIGH();
+}
+
+void tft_full_rectangle(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey) {
+
+    if (tft_buf == NULL) {
+        ESP_LOGI("tft", "tft_buf is null");
+        return;
+    }
+
+    tft_set_windows(sx, sy, ex - 1, ey - 1);
+    CS_LOW();
+    DC_HIGH();
+
+    int w = ex - sx;
+    for (int y = sy; y < ey; y++) {
+        int addr = y * SCREEN_WIDTH + sx;
+        spi_write_data((uint8_t*)&tft_buf[addr], w * 2);
+    }
+    CS_HIGH();
+}
+
+void tft_full_rectangle_color(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color) {
+
+    if (tft_buf == NULL) {
+        ESP_LOGI("tft", "tft_buf is null");
+        return;
+    }
+
+    for (int y = sy; y < ey; y++) {
+        for (int x = sx; x < ex; x++) {
+            tft_buf[y * SCREEN_WIDTH + x] = color;
+        }
+    }
+    tft_set_windows(sx, sy, ex - 1, ey - 1);
+    CS_LOW();
+    DC_HIGH();
+
+    int w = ex - sx;
+    for (int y = sy; y < ey; y++) {
+        int addr = y * SCREEN_WIDTH + sx;
+        spi_write_data((uint8_t*)&tft_buf[addr], w * 2);
+    }
+    CS_HIGH();
+}
+
+
+uint16_t *get_screen_buf() {
+    return tft_buf;
 }

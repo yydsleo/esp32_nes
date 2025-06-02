@@ -16,9 +16,7 @@ extern "C" {
 /*********************
  *      INCLUDES
  *********************/
-#include "lvgl/lvgl.h"
-#include "LCD_1in54.h"
-extern UWORD *BlackImage;
+#include "../../lvgl.h"
 
 /*********************
  *      DEFINES

@@ -49,4 +49,9 @@ void tft_init();
 void tft_set_direction();
 void tft_set_window(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey);
 void tft_clear_screen();
+void tft_full_screen();
+void tft_full_rectangle(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey);
+void tft_full_rectangle_color(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color);
+void tft_full_line(uint16_t sy, uint16_t ey);
+uint16_t *get_screen_buf();
 #endif
