@@ -60,34 +60,13 @@ void app_main(void)
     lv_obj_set_size(slider, 200, 20);
     lv_obj_center(slider);
 
-    // xTaskCreate(lv_tick_task, "lv_tick_task", 8192, NULL, 5, 0);
     xTaskCreatePinnedToCore(lv_tick_task, "lv_tick_task", 4096, NULL, 5, 0, 1);
     TickType_t cnt = xTaskGetTickCount();
     while(1)
     {
         get_fps();
-        /*
-        get_fps();
-        int x = random() % 300 + 1;
-        int y = random() % 460 + 1;
-        lv_color_t color = lv_color_make(random() % 256, random() % 256, random() % 256);
-        tft_full_rectangle_color(x, y, x + 20, y + 20, color.full);
-        // tft_full_rectangle_color(x, y, x + 20, y + 20, colors[random() % len]);
-        // tft_clear_screen(colors[random() % len]);
-        */
-       /*
-        esp_rom_delay_us(5000);
-        vTaskDelay(pdMS_TO_TICKS(5));
-        lv_tick_inc(5);
-        */
-
         lv_timer_handler();
         // vTaskDelayUntil(&cnt, 5);
         vTaskDelay(pdMS_TO_TICKS(5));
-        // ESP_LOGI(TAG, "hello world!");
-        // printf("cnt: %d\n", (int)cnt);
-
-        // uint8_t res = touch_scan();
-        // printf("res = %d\n", res);
     }
 }
