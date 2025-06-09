@@ -59,9 +59,9 @@ void lv_port_disp_init(void)
 
     /* Example for 2) */
     static lv_disp_draw_buf_t draw_buf_dsc_2;
-    static lv_color_t buf_2_1[SCREEN_WIDTH * 10];                        /*A buffer for 10 rows*/
-    static lv_color_t buf_2_2[SCREEN_WIDTH * 10];                        /*An other buffer for 10 rows*/
-    lv_disp_draw_buf_init(&draw_buf_dsc_2, buf_2_1, buf_2_2, SCREEN_WIDTH * 10);   /*Initialize the display buffer*/
+    static lv_color_t buf_2_1[SCREEN_WIDTH * 40];                        /*A buffer for 10 rows*/
+    static lv_color_t buf_2_2[SCREEN_WIDTH * 40];                        /*An other buffer for 10 rows*/
+    lv_disp_draw_buf_init(&draw_buf_dsc_2, buf_2_1, buf_2_2, SCREEN_WIDTH * 40);   /*Initialize the display buffer*/
 
     /* Example for 3) also set disp_drv.full_refresh = 1 below*/
     // static lv_disp_draw_buf_t draw_buf_dsc_3;
@@ -123,7 +123,6 @@ static void disp_flush(lv_disp_drv_t * disp_drv, const lv_area_t * area, lv_colo
     // printf("disp_flush: sx: %d, sy: %d, ex: %d, ey: %d\n",  area->x1, area->y1, area->x2, area->y2);
     uint16_t *tft_buf = get_screen_buf();
   
-    int w = area->x2 - area->x1 + 1;
     /*
     for (int y = 0; y < h; y++) {
         int screen_y = area->y1 + y;
@@ -140,7 +139,7 @@ static void disp_flush(lv_disp_drv_t * disp_drv, const lv_area_t * area, lv_colo
         for (int j = area->x1; j <= area->x2; j++) {
             uint16_t color = color_p->full;
             color = (color >> 8) | ((color&0xFF) << 8);
-            tft_buf[i * w + j] = color;
+            tft_buf[i * SCREEN_WIDTH + j] = color;
             color_p++;
         }
     }

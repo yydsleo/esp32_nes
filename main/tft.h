@@ -2,6 +2,8 @@
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
 
+#define DMA2D 1
+
 #define _SPI_H_
 #define SPI_HOST SPI2_HOST
 #define TFT_MISO 13

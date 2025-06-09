@@ -7,11 +7,12 @@ file(GLOB_RECURSE LVGL5 "../components/lvgl/src/extra/*.c")
 file(GLOB_RECURSE LVGL6 "../components/lvgl/src/widgets/*.c")
 file(GLOB_RECURSE LVGL7 "../components/lvgl/demos/benchmark/*.c")
 file(GLOB_RECURSE LVGL8 "../components/lvgl/demos/stress/*.c")
-file(GLOB_RECURSE LVGL9 "../components/lvgl/demos/widgets/*.c")
+file(GLOB_RECURSE LVGL9 "../components/lvgl/demos/music/*.c")
 
 idf_component_register(SRCS
 "main.c"
 "tft.c"
+"touch.c"
 ${LVGL0}
 ${LVGL1}
 ${LVGL2}
@@ -23,6 +24,7 @@ ${LVGL7}
 ${LVGL8}
 ${LVGL9}
 ../components/lvgl/examples/porting/lv_port_disp_template.c
+../components/lvgl/examples/porting/lv_port_indev_template.c
 INCLUDE_DIRS
 "."
 "../components"
@@ -38,5 +40,6 @@ INCLUDE_DIRS
 "../components/lvgl/demos/benchmark"
 "../components/lvgl/demos/stress"
 "../components/lvgl/demos/widgets"
+"../components/lvgl/demos/music"
 )
 
