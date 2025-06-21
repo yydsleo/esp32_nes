@@ -1,3 +1,4 @@
+extern "C" {
 #include "tft.h"
 #include "esp_log.h"
 #include <stdio.h>
@@ -6,8 +7,8 @@
 spi_device_handle_t spi_handle;
 void spi_init() {
     spi_bus_config_t buscfg = {
-        .miso_io_num = TFT_MISO,
         .mosi_io_num = TFT_MOSI,
+        .miso_io_num = TFT_MISO,
         .sclk_io_num = TFT_SCLK,
         .quadwp_io_num = -1,
         .quadhd_io_num = -1,
@@ -20,8 +21,8 @@ void spi_init() {
         return;
     }
     spi_device_interface_config_t devcfg = {
-        .clock_speed_hz = 1000*1000*80,
         .mode = 0,
+        .clock_speed_hz = 1000*1000*80,
         // .spics_io_num = TFT_CS,
         .spics_io_num = -1,
         .queue_size = 7,
@@ -57,9 +58,9 @@ void spi_write_16bit(uint16_t data) {
 
 void spi_write_data(uint8_t *data, uint32_t len) {
     spi_transaction_t t = {
+        .flags = 0,
         .length = len * 8,
         .tx_buffer = data,
-        .flags = 0,
     };
     esp_err_t ret = spi_device_transmit(spi_handle, &t);
     // esp_err_t ret = spi_device_polling_transmit(spi_handle, &t);
@@ -101,9 +102,9 @@ void tft_reset() {
 
 void tft_init() {
     spi_init();
-    gpio_set_direction(TFT_CS, GPIO_MODE_OUTPUT);
-    gpio_set_direction(TFT_DC, GPIO_MODE_OUTPUT);
-    gpio_set_direction(TFT_RST, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)TFT_CS, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)TFT_DC, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)TFT_RST, GPIO_MODE_OUTPUT);
 
     tft_reset();
 
@@ -214,7 +215,7 @@ void tft_set_windows(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey) {
 uint16_t *tft_buf = NULL;
 void tft_clear_screen(uint64_t color) {
     if (tft_buf == NULL)
-        tft_buf = heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+        tft_buf = (uint16_t*)heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
 
     tft_set_windows(0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1);
     CS_LOW();
@@ -231,7 +232,7 @@ void tft_clear_screen(uint64_t color) {
 
 void tft_full_screen() {
     if (tft_buf == NULL)
-        tft_buf = heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+        tft_buf = (uint16_t*)heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
     tft_set_windows(0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1);
     CS_LOW();
     DC_HIGH();
@@ -306,4 +307,5 @@ void tft_full_rectangle_color(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey
 
 uint16_t *get_screen_buf() {
     return tft_buf;
+}
 }

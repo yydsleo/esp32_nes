@@ -1,3 +1,7 @@
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #ifndef __TOUCH_H_
 #define __TOUCH_H_
 #include "driver/gpio.h"
@@ -7,12 +11,12 @@
 #define TOUCH_CTP_SDA 5
 #define TOUCH_CTP_RST 4
 
-#define CTP_SDA_LOW() gpio_set_level(TOUCH_CTP_SDA, 0)
-#define CTP_SDA_HIGH() gpio_set_level(TOUCH_CTP_SDA, 1)
-#define CTP_SCL_LOW() gpio_set_level(TOUCH_CTP_SCL, 0)
-#define CTP_SCL_HIGH() gpio_set_level(TOUCH_CTP_SCL, 1)
-#define CTP_RST_LOW() gpio_set_level(TOUCH_CTP_RST, 0)
-#define CTP_RST_HIGH() gpio_set_level(TOUCH_CTP_RST, 1)
+#define CTP_SDA_LOW() gpio_set_level((gpio_num_t)TOUCH_CTP_SDA, 0)
+#define CTP_SDA_HIGH() gpio_set_level((gpio_num_t)TOUCH_CTP_SDA, 1)
+#define CTP_SCL_LOW() gpio_set_level((gpio_num_t)TOUCH_CTP_SCL, 0)
+#define CTP_SCL_HIGH() gpio_set_level((gpio_num_t)TOUCH_CTP_SCL, 1)
+#define CTP_RST_LOW() gpio_set_level((gpio_num_t)TOUCH_CTP_RST, 0)
+#define CTP_RST_HIGH() gpio_set_level((gpio_num_t)TOUCH_CTP_RST, 1)
 
 #define CTP_MAX_TOUCH 2
 
@@ -54,4 +58,9 @@ void ft6336_read_xy(uint16_t *rx, uint16_t *ry);
 // touch init
 void touch_init();
 uint8_t touch_scan();
+#endif
+
+
+#ifdef __cplusplus
+}
 #endif

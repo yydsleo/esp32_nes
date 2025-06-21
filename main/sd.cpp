@@ -37,7 +37,7 @@ void sd_init() {
     }
 
     sdspi_device_config_t slot_config = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot_config.gpio_cs = SD_SPI_CS;
+    slot_config.gpio_cs = (gpio_num_t)SD_SPI_CS;
     slot_config.host_id = SPI2_HOST;
 
     sdmmc_host_t host = SDSPI_HOST_DEFAULT();
@@ -92,11 +92,11 @@ void sd_release() {
 }
 
 void open_sd() {
-    gpio_set_direction(SD_CS, GPIO_MODE_OUTPUT);
-    gpio_set_direction(SD_SPI_MISO, GPIO_MODE_OUTPUT);
-    gpio_set_direction(SD_SPI_MOSI, GPIO_MODE_OUTPUT);
-    gpio_set_direction(SD_SPI_CLK, GPIO_MODE_OUTPUT);
-    gpio_set_direction(SD_SPI_CS, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)SD_CS, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)SD_SPI_MISO, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)SD_SPI_MOSI, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)SD_SPI_CLK, GPIO_MODE_OUTPUT);
+    gpio_set_direction((gpio_num_t)SD_SPI_CS, GPIO_MODE_OUTPUT);
     SD_CS_LOW();
 }
 
@@ -104,4 +104,25 @@ void close_sd() {
     SD_CS_HIGH();
 }
 
+char *sd_read_file(const char *filename, int *size) { 
+    FILE* file = fopen(filename, "rb");
+    if (!file) {
+        printf("Failed to open file: %s\n", filename);
+        return NULL;
+    }
+    // get file size
+    fseek(file, 0, SEEK_END);
+    *size = ftell(file);
+    rewind(file);
+
+    // char *buffer = malloc_heap(*size);
+    char *buffer = (char *)heap_caps_malloc(*size, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
+    size_t read_len = fread(buffer, 1, *size, file);
+    if (read_len != *size) {
+        printf("Failed to read file: %s\n", filename);
+        free(buffer);
+        return NULL;
+    }
+    return buffer;
+}
 

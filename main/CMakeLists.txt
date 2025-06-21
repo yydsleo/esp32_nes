@@ -9,32 +9,37 @@ file(GLOB_RECURSE LVGL7 "../components/lvgl/demos/benchmark/*.c")
 file(GLOB_RECURSE LVGL8 "../components/lvgl/demos/stress/*.c")
 file(GLOB_RECURSE LVGL9 "../components/lvgl/demos/music/*.c")
 
-file(GLOB_RECURSE INFONES  "../components/infones/*.c")
+file(GLOB_RECURSE INFONES  "../components/infones/*.cpp")
 
 idf_component_register(SRCS
-"main.c"
-"tft.c"
-"touch.c"
-"sd.c"
+"main.cpp"
+"tft.cpp"
+"touch.cpp"
+"sd.cpp"
+"sound.cpp"
 # "xbox.c"
 # "esp_hidd_prf_api.c"
 # "hid_device_le_prf.c"
 # "hid_dev.c"
 # "gattc_profile.c"
-${LVGL0}
-${LVGL1}
-${LVGL2}
-${LVGL3}
-${LVGL4}
-${LVGL5}
-${LVGL6}
-${LVGL7}
-${LVGL8}
-${LVGL9}
+# ${LVGL0}
+# ${LVGL1}
+# ${LVGL2}
+# ${LVGL3}
+# ${LVGL4}
+# ${LVGL5}
+# ${LVGL6}
+# ${LVGL7}
+# ${LVGL8}
+# ${LVGL9}
 ../components/lvgl/examples/porting/lv_port_disp_template.c
 ../components/lvgl/examples/porting/lv_port_indev_template.c
 # nes
-${INFONES}
+# ${INFONES}
+../components/infones/InfoNES_Mapper.cpp
+../components/infones/InfoNES_pAPU.cpp
+../components/infones/InfoNES.cpp
+../components/infones/K6502.cpp
 INCLUDE_DIRS
 "."
 "../components"
@@ -56,3 +61,6 @@ INCLUDE_DIRS
 "../components/infones/"
 )
 
+target_compile_options(${COMPONENT_LIB} PRIVATE
+    "-Wno-sequence-point"
+    "-Wno-parentheses")

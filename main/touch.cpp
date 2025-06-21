@@ -1,3 +1,4 @@
+extern "C" {
 #include "touch.h"
 #include "tft.h"
 #include "driver/i2c.h"
@@ -12,8 +13,8 @@ void i2c_init() {
         .scl_io_num = TOUCH_CTP_SCL,
         .sda_pullup_en = GPIO_PULLUP_ENABLE,
         .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master.clk_speed = 400*1000
     };
+    conf.master.clk_speed = 400*1000;
     esp_err_t ret = i2c_param_config(I2C_USE_NUM, &conf);
     if (ret != ESP_OK) {
         ESP_LOGE("i2c_init", "i2c_param_config failed: %s", esp_err_to_name(ret));
@@ -292,4 +293,5 @@ void touch_init() {
 
 uint8_t touch_scan() {
     return ft6336_scan();
+}
 }

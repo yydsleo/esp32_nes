@@ -1,3 +1,7 @@
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #ifndef _TFT_H_
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
@@ -13,12 +17,12 @@
 #define TFT_DC    2  // Data Command control pin
 #define TFT_RST  15  // Reset pin (could connect to RST pin)
 
-#define CS_LOW() gpio_set_level(TFT_CS, 0)
-#define CS_HIGH() gpio_set_level(TFT_CS, 1)
-#define RST_LOW() gpio_set_level(TFT_RST, 0)
-#define RST_HIGH() gpio_set_level(TFT_RST, 1)
-#define DC_LOW() gpio_set_level(TFT_DC, 0)
-#define DC_HIGH() gpio_set_level(TFT_DC, 1)
+#define CS_LOW() gpio_set_level((gpio_num_t)TFT_CS, 0)
+#define CS_HIGH() gpio_set_level((gpio_num_t)TFT_CS, 1)
+#define RST_LOW() gpio_set_level((gpio_num_t)TFT_RST, 0)
+#define RST_HIGH() gpio_set_level((gpio_num_t)TFT_RST, 1)
+#define DC_LOW() gpio_set_level((gpio_num_t)TFT_DC, 0)
+#define DC_HIGH() gpio_set_level((gpio_num_t)TFT_DC, 1)
 
 void spi_init();
 void spi_write_8bit(uint8_t data);
@@ -50,10 +54,15 @@ void tft_reset();
 void tft_init();
 void tft_set_direction();
 void tft_set_window(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey);
-void tft_clear_screen();
+void tft_clear_screen(uint64_t color);
 void tft_full_screen();
 void tft_full_rectangle(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey);
 void tft_full_rectangle_color(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color);
 void tft_full_line(uint16_t sy, uint16_t ey);
 uint16_t *get_screen_buf();
+#endif
+
+
+#ifdef __cplusplus
+}
 #endif
