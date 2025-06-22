@@ -12,21 +12,13 @@
 #include "sd.h"
 #include "sound.h"
 #include "touch.h"
+
 // nes
 #include "InfoNES.h"
 #include "InfoNES_System.h"
 #include "InfoNES_pAPU.h"
 #include "InfoNES_Mapper.h"
 static const char* TAG = "main";
-
-void lv_tick_task(void *arg)
-{
-    while (1) {
-        vTaskDelay(pdMS_TO_TICKS(5));
-        // lv_tick_inc(5);
-        // lv_task_handler();
-    }
-}
 
 int get_fps() {
     static int fps = 0;
@@ -60,11 +52,6 @@ WORD NesPalette[64] = {
     CC(0x7f94), CC(0x73f4), CC(0x57d7), CC(0x5bf9), CC(0x4ffe), CC(0x0000), CC(0x0000), CC(0x0000),
 };
 
-
-void load_rom() {
-    InfoNES_ReadRom(NULL);
-}
-
 extern "C"
 void app_main(void)
 {
@@ -77,7 +64,11 @@ void app_main(void)
     // play_wav_file("/sdcard/test4.wav");
     // sound_stop();
 
-    nes_rom = sd_read_file("/sdcard/wuziqi.nes", &nes_rom_size);
+    // wuziqi.nes 五子棋
+    // zgws.nes 战国无双
+    // zzhx7.nes 最终幻想7
+    // cjmlasj.nes 超级马里奥世界
+    nes_rom = sd_read_file("/sdcard/zgws.nes", &nes_rom_size);
     printf("read nes rom size: %d\n", nes_rom_size);
 
     sd_release();
@@ -88,42 +79,26 @@ void app_main(void)
     touch_init();
    
     /*
-    lv_init();
-    lv_port_disp_init();
-    lv_port_indev_init();
-
-    lv_obj_t *slider = lv_slider_create(lv_scr_act());
-    lv_obj_set_size(slider, 200, 20);
-    lv_obj_center(slider);
-
     xTaskCreatePinnedToCore(lv_tick_task, "lv_tick_task", 4096, NULL, 5, 0, 1);
     TickType_t cnt = xTaskGetTickCount();
     */
 
-    // load_rom();
-    // InfoNES_ReadRom(NULL);
     WorkFrame = (WORD*)heap_caps_malloc(NES_DISP_WIDTH * NES_DISP_HEIGHT * 2, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
     RAM = (BYTE *)heap_caps_malloc(RAM_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM); 
     SRAM = (BYTE *)heap_caps_malloc(SRAM_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
-    // SRAM = (BYTE *)malloc(SRAM_SIZE);
     PPURAM = (BYTE *)heap_caps_malloc(PPURAM_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
     SPRRAM = (BYTE *)heap_caps_malloc(SPRRAM_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
     ChrBuf = (BYTE *)heap_caps_malloc(CHRBUF_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
     DRAM = (BYTE *)heap_caps_malloc(DRAM_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
+
     InfoNES_Load(NULL);
     InfoNES_Main();
-    while(1)
-    {
-        get_fps();
-        vTaskDelay(pdMS_TO_TICKS(5));
-    }
 }
 
 int InfoNES_Menu(){
   // if(quit) return -1;
   return 0;
 }
-
 
 int InfoNES_ReadRom(const char *pszFileName) {
     printf("ReadRom\n");
@@ -154,7 +129,7 @@ int InfoNES_ReadRom(const char *pszFileName) {
     return 0;
 }
 
-void InfoNES_ReleaseRom(){
+void InfoNES_ReleaseRom() {
   if(ROM){
     free(ROM);
     ROM=NULL;
@@ -166,11 +141,11 @@ void InfoNES_ReleaseRom(){
   }
 }
 
-void InfoNES_LoadFrame(){
+void InfoNES_LoadFrame() {
     int	x, y;
     WORD *pw;	
 
-    uint16_t *buf = get_screen_buf();
+    uint16_t *buf = get_avaiable_buf();
     pw = WorkFrame;
 
     for(y=0; y<NES_DISP_HEIGHT; y++){
@@ -180,45 +155,45 @@ void InfoNES_LoadFrame(){
             p++;
             pw++;
         }
-        // pw += 16;
     }
-    tft_full_rectangle(0, 0, NES_DISP_WIDTH, NES_DISP_HEIGHT);
+    render_async(0, 0, NES_DISP_WIDTH, NES_DISP_HEIGHT);
+    vTaskDelay(pdMS_TO_TICKS(1));
     get_fps();
 }
 
-void InfoNES_PadState( DWORD *pdwPad1, DWORD *pdwPad2, DWORD *pdwSystem )
+void InfoNES_PadState(DWORD *pdwPad1, DWORD *pdwPad2, DWORD *pdwSystem)
 {
 }
 
-void *InfoNES_MemoryCopy(void *dest, const void *src, int count){
+void *InfoNES_MemoryCopy(void *dest, const void *src, int count) {
   memcpy(dest, src, count);
   return dest;
 }
 
-void *InfoNES_MemorySet( void *dest, int c, int count ){
+void *InfoNES_MemorySet(void *dest, int c, int count) {
   memset( dest, c, count);  
   return dest;
 }
 
-void InfoNES_DebugPrint( char *pszMsg ) {
+void InfoNES_DebugPrint(char *pszMsg) {
   fprintf(stderr,"%s\n", pszMsg);
 }
 
 void InfoNES_Wait(){}
 
-void InfoNES_SoundInit( void ){}
+void InfoNES_SoundInit(void){}
 
-int InfoNES_SoundOpen( int samples_per_sync, int sample_rate ){
+int InfoNES_SoundOpen(int samples_per_sync, int sample_rate) {
   /* Successful */
   return 1;
 }
 
-void InfoNES_SoundClose( void ){
+void InfoNES_SoundClose(void) {
     sound_stop();
 }
 
 /* Sound Output 5 Waves - 2 Pulse, 1 Triangle, 1 Noise. 1 DPCM */
-void InfoNES_SoundOutput(int samples, BYTE *wave1, BYTE *wave2, BYTE *wave3, BYTE *wave4, BYTE *wave5){
+void InfoNES_SoundOutput(int samples, BYTE *wave1, BYTE *wave2, BYTE *wave3, BYTE *wave4, BYTE *wave5) {
     uint8_t *buffer = (uint8_t*)malloc(samples);
     for (int i = 0; i < samples; i++) {
         int mixed = (wave1[i] + wave2[i] + wave3[i] + wave4[i] + wave5[i]) / 5;

@@ -100,6 +100,31 @@ void tft_reset() {
     vTaskDelay(pdMS_TO_TICKS(50));
 }
 
+struct tft_coordinate {
+    uint16_t x;
+    uint16_t y;
+    uint16_t ex;
+    uint16_t ey;
+};
+const int TFT_BUFFER_COUNT = 2;
+uint16_t *tft_buffers[TFT_BUFFER_COUNT];
+struct tft_coordinate tft_coordinates[TFT_BUFFER_COUNT];
+int tft_buffers_flag[TFT_BUFFER_COUNT];
+int tft_buffer_tail, tft_buffer_head;
+
+void tft_render_task(void *param) {
+    while (true) {
+        if (tft_buffer_head == tft_buffer_tail) {
+            vTaskDelay(pdMS_TO_TICKS(5));
+            continue;
+        }
+        struct tft_coordinate *coordinate = &tft_coordinates[tft_buffer_tail];
+        tft_full_rectangle_buffer(coordinate->x, coordinate->y, coordinate->ex, coordinate->ey, tft_buffers[tft_buffer_tail]);
+        tft_buffers_flag[tft_buffer_tail] = 0;
+        tft_buffer_tail = (tft_buffer_tail + 1) % TFT_BUFFER_COUNT;
+    }
+}
+
 void tft_init() {
     spi_init();
     gpio_set_direction((gpio_num_t)TFT_CS, GPIO_MODE_OUTPUT);
@@ -195,6 +220,14 @@ void tft_init() {
     tft_write_reg(0x29);
 
     tft_set_direction();
+    // 启动定时任务来播放音频
+    for (int i = 0; i < TFT_BUFFER_COUNT; i++) {
+        tft_buffers[i] = (uint16_t*)heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+        tft_buffers_flag[i] = 0;
+    }
+    tft_buffer_tail = tft_buffer_head = 0;
+
+    xTaskCreatePinnedToCore(tft_render_task, "tft_render_task", 4096, NULL, 5, 0, 1);
 }
 
 void tft_set_direction() {
@@ -308,4 +341,47 @@ void tft_full_rectangle_color(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey
 uint16_t *get_screen_buf() {
     return tft_buf;
 }
+
+// 异步渲染的函数
+void tft_full_rectangle_buffer(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t *buffer) { 
+    tft_set_windows(sx, sy, ex - 1, ey - 1);
+    CS_LOW();
+    DC_HIGH();
+
+    int w = ex - sx;
+    for (int y = sy; y < ey; y++) {
+        int addr = y * SCREEN_WIDTH + sx;
+        spi_write_data((uint8_t*)&buffer[addr], w * 2);
+    }
+    CS_HIGH();
+}
+
+uint16_t *get_avaiable_buf() {
+    while (true) {
+        if (tft_buffers_flag[tft_buffer_head] == 1) {
+            vTaskDelay(pdMS_TO_TICKS(5));
+            continue;
+        }
+        return tft_buffers[tft_buffer_head];
+    }
+    return NULL;
+}
+
+void render_async(int sx, int sy, int ex, int ey) {
+    while (true) {
+        if (tft_buffers_flag[tft_buffer_head] == 1) {
+            vTaskDelay(pdMS_TO_TICKS(5));
+            continue;
+        }
+        struct tft_coordinate *coordinate = &tft_coordinates[tft_buffer_head];
+        coordinate->x = sx;
+        coordinate->y = sy;
+        coordinate->ex = ex;
+        coordinate->ey = ey;
+        tft_buffers_flag[tft_buffer_head] = 1;
+        tft_buffer_head = (tft_buffer_head + 1) % TFT_BUFFER_COUNT;
+        break;
+    }
+}
+
 }

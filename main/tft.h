@@ -60,6 +60,11 @@ void tft_full_rectangle(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey);
 void tft_full_rectangle_color(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color);
 void tft_full_line(uint16_t sy, uint16_t ey);
 uint16_t *get_screen_buf();
+// two buffer
+void tft_full_rectangle_buffer(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t *buffer);
+uint16_t *get_avaiable_buf();
+void render_async(int sx, int sy, int ex, int ey);
+
 #endif
 
 
