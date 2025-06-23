@@ -9,9 +9,10 @@
 static const char* TAG = "main";
 
 // #define SAMPLE_RATE 44100
- #define SAMPLE_RATE 44100
+#define SAMPLE_RATE 44100
 #define SINE_FREQ 2000
 #define AMPLITUDE 32767
+#define DATA_BUF_LEN 735
 
 
 const size_t SOUND_BUFFER_LEN = 20;
@@ -47,8 +48,8 @@ void sound_spi_init() {
         .bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT,
         .channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT,
         .communication_format = I2S_COMM_FORMAT_I2S,
-        .dma_buf_count = 8,
-        .dma_buf_len = 1024,
+        .dma_buf_count = 2,
+        .dma_buf_len = DATA_BUF_LEN,
         .use_apll = true,
     };
 

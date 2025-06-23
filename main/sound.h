@@ -6,9 +6,9 @@
 #define SOUND_SD 16
 #define SOUND_BCLK 17
 #define SOUND_LRC 18
-#define SOUND_DOUT 19
+// #define SOUND_DOUT 19
 #define SOUND_DIN 20
-#define SOUND_MCLK 21
+// #define SOUND_MCLK 21
 
 #define SOUND_SD_LOW() gpio_set_level((gpio_num_t)SOUND_SD, 0)
 #define SOUND_SD_HIGH() gpio_set_level((gpio_num_t)SOUND_SD, 1)

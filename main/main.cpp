@@ -68,7 +68,7 @@ void app_main(void)
     // zgws.nes 战国无双
     // zzhx7.nes 最终幻想7
     // cjmlasj.nes 超级马里奥世界
-    nes_rom = sd_read_file("/sdcard/zgws.nes", &nes_rom_size);
+    nes_rom = sd_read_file("/sdcard/龙珠英雄.nes", &nes_rom_size);
     printf("read nes rom size: %d\n", nes_rom_size);
 
     sd_release();
@@ -90,6 +90,14 @@ void app_main(void)
     SPRRAM = (BYTE *)heap_caps_malloc(SPRRAM_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
     ChrBuf = (BYTE *)heap_caps_malloc(CHRBUF_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
     DRAM = (BYTE *)heap_caps_malloc(DRAM_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
+
+    // RAM = (BYTE *)malloc(RAM_SIZE);
+    // SRAM = (BYTE *)malloc(SRAM_SIZE);
+    // PPURAM = (BYTE *)malloc(PPURAM_SIZE);
+    // SPRRAM = (BYTE *)malloc(SPRRAM_SIZE);
+    // ChrBuf = (BYTE *)malloc(CHRBUF_SIZE);
+    // DRAM = (BYTE *)malloc(DRAM_SIZE);
+
 
     InfoNES_Load(NULL);
     InfoNES_Main();
@@ -156,6 +164,7 @@ void InfoNES_LoadFrame() {
             pw++;
         }
     }
+
     render_async(0, 0, NES_DISP_WIDTH, NES_DISP_HEIGHT);
     vTaskDelay(pdMS_TO_TICKS(1));
     get_fps();
@@ -192,15 +201,15 @@ void InfoNES_SoundClose(void) {
     sound_stop();
 }
 
+#define SOUND_BUFFER_SIZE 735
+uint8_t nes_sound_buffer[SOUND_BUFFER_SIZE];
 /* Sound Output 5 Waves - 2 Pulse, 1 Triangle, 1 Noise. 1 DPCM */
 void InfoNES_SoundOutput(int samples, BYTE *wave1, BYTE *wave2, BYTE *wave3, BYTE *wave4, BYTE *wave5) {
-    uint8_t *buffer = (uint8_t*)malloc(samples);
     for (int i = 0; i < samples; i++) {
-        int mixed = (wave1[i] + wave2[i] + wave3[i] + wave4[i] + wave5[i]) / 5;
-        buffer[i] = (uint8_t)mixed * 0.05;
+        int mixed = ((int)wave1[i] + (int)wave2[i] + (int)wave3[i] + (int)wave4[i] + (int)wave5[i]) / 5;
+        nes_sound_buffer[i] = (uint8_t)mixed;
     }
-    sound_play_async(buffer, samples);
-    free(buffer);
+    sound_play_async(nes_sound_buffer, samples);
 }
 
 void InfoNES_MessageBox(char *pszMsg, ...){}
