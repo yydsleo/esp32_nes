@@ -1,8 +1,10 @@
 extern "C" {
+#include <string.h>
 #include "tft.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include <stdio.h>
-#define DMA_BLOCK_SIZE 1024*4
+#define DMA_BLOCK_SIZE 1024*32
 
 spi_device_handle_t spi_handle;
 void spi_init() {
@@ -119,7 +121,8 @@ void tft_render_task(void *param) {
             continue;
         }
         struct tft_coordinate *coordinate = &tft_coordinates[tft_buffer_tail];
-        tft_full_rectangle_buffer(coordinate->x, coordinate->y, coordinate->ex, coordinate->ey, tft_buffers[tft_buffer_tail]);
+        // tft_full_rectangle_buffer(coordinate->x, coordinate->y, coordinate->ex, coordinate->ey, tft_buffers[tft_buffer_tail]);
+        tft_full_rectangle_batch_buffer(coordinate->x, coordinate->y, coordinate->ex, coordinate->ey, tft_buffers[tft_buffer_tail]);
         tft_buffers_flag[tft_buffer_tail] = 0;
         tft_buffer_tail = (tft_buffer_tail + 1) % TFT_BUFFER_COUNT;
     }
@@ -223,6 +226,7 @@ void tft_init() {
     // 启动定时任务来播放音频
     for (int i = 0; i < TFT_BUFFER_COUNT; i++) {
         tft_buffers[i] = (uint16_t*)heap_caps_malloc(SCREEN_WIDTH * SCREEN_HEIGHT * 2, MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+        memset(tft_buffers[i], 0xff, SCREEN_WIDTH * SCREEN_HEIGHT * 2);
         tft_buffers_flag[i] = 0;
     }
     tft_buffer_tail = tft_buffer_head = 0;
@@ -342,7 +346,7 @@ uint16_t *get_screen_buf() {
     return tft_buf;
 }
 
-// 异步渲染的函数
+// 异步渲染的函数, 针对nes做了特殊优化，渲染时满宽度渲染
 void tft_full_rectangle_buffer(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t *buffer) { 
     tft_set_windows(sx, sy, ex - 1, ey - 1);
     CS_LOW();
@@ -353,6 +357,22 @@ void tft_full_rectangle_buffer(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t e
         int addr = y * SCREEN_WIDTH + sx;
         spi_write_data((uint8_t*)&buffer[addr], w * 2);
     }
+
+    CS_HIGH();
+}
+
+void tft_full_rectangle_batch_buffer(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t *buffer) { 
+    tft_set_windows(sx, sy, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1);
+    CS_LOW();
+    DC_HIGH();
+
+    int skip = 40;
+    int y;
+    for (y = sy; y < ey; y += skip) {
+        int addr = y * SCREEN_WIDTH + sx;
+        spi_write_data((uint8_t*)&buffer[addr], SCREEN_WIDTH * 2 * skip);
+    }
+
     CS_HIGH();
 }
 
