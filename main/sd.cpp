@@ -10,6 +10,9 @@
 #include <dirent.h>
 #include <unistd.h>
 
+#define MAX_FILE_NUM 1000
+#define FILE_NAME_LEN 256
+
 static const char *TAG = "SD";
 static sdmmc_card_t* card;
 static const char mount_point[] = "/sdcard";
@@ -59,16 +62,23 @@ void sd_init() {
     ESP_LOGI(TAG, "sd init success");
 }
 
-void sd_list_dir() {
-    DIR *dir = opendir(mount_point);
+struct sd_file *sd_list_dir(char *path, int *count) {
+    DIR *dir = opendir(path);
     if (!dir) {
         ESP_LOGE(TAG, "Failed to open directory");
-        return;
+        return NULL;
     }
     struct dirent *entry;
     struct stat st;
     char full_path[300];
-    
+
+    // 最大1000个文件
+    struct sd_file *files = (struct sd_file*)heap_caps_malloc(MAX_FILE_NUM * sizeof(struct sd_file), MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
+    if (files == NULL) {
+        printf("malloc failed\n");
+        return NULL;
+    }
+    *count = 0;
     while ((entry = readdir(dir)) != NULL) {
         snprintf(full_path, sizeof(full_path), "%s/%s", mount_point, entry->d_name);
         
@@ -80,10 +90,16 @@ void sd_list_dir() {
         if (S_ISDIR(st.st_mode)) {
             printf("[DIR] %-30s\t%10ld bytes\n", entry->d_name, st.st_size);
         } else {
-            printf("[FILE] %-28s\t%10ld bytes\n", entry->d_name, st.st_size);
+            // printf("[FILE] %-28s\t%10ld bytes\n", entry->d_name, st.st_size);
+            files[*count].len = strlen(entry->d_name);
+            files[*count].file_size = st.st_size;
+            files[*count].name[files[*count].len] = 0;
+            memcpy(files[*count].name, entry->d_name, files[*count].len);
+            *count = *count + 1;
         }
     }
     closedir(dir);
+    return files;
 }
 
 void sd_release() {

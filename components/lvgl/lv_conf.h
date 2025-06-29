@@ -3,6 +3,9 @@
  * Configuration file for v8.2.0
  */
 
+#include <sys/unistd.h>
+#include "esp_rom_sys.h"
+#include <esp_heap_caps.h>
 /*
  * Copy this file as `lv_conf.h`
  * 1. simply next to the `lvgl` folder
@@ -46,7 +49,7 @@
  *=========================*/
 
 /*1: use custom malloc/free, 0: use the built-in `lv_mem_alloc()` and `lv_mem_free()`*/
-#define LV_MEM_CUSTOM 0
+#define LV_MEM_CUSTOM 1
 #if LV_MEM_CUSTOM == 0
     /*Size of the memory available for `lv_mem_alloc()` in bytes (>= 2kB)*/
     #define LV_MEM_SIZE (48U * 1024U)          /*[bytes]*/
@@ -60,10 +63,22 @@
     #endif
 
 #else       /*LV_MEM_CUSTOM*/
+    inline void *psram_malloc(size_t size) {
+        return heap_caps_malloc(size, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
+    }
+
+    inline void psram_free(void *p) {
+        heap_caps_free(p);
+    }
+
+    inline void* psram_realloc(void *p, size_t new_size) {
+        return heap_caps_realloc(p, new_size, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
+    }
+
     #define LV_MEM_CUSTOM_INCLUDE <stdlib.h>   /*Header for the dynamic memory function*/
-    #define LV_MEM_CUSTOM_ALLOC   malloc
-    #define LV_MEM_CUSTOM_FREE    free
-    #define LV_MEM_CUSTOM_REALLOC realloc
+    #define LV_MEM_CUSTOM_ALLOC           psram_malloc
+    #define LV_MEM_CUSTOM_FREE               psram_free
+    #define LV_MEM_CUSTOM_REALLOC  psram_realloc
 #endif     /*LV_MEM_CUSTOM*/
 
 /*Number of the intermediate memory buffer used during rendering and other internal processing mechanisms.

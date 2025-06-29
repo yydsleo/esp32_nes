@@ -113,9 +113,10 @@ uint16_t *tft_buffers[TFT_BUFFER_COUNT];
 struct tft_coordinate tft_coordinates[TFT_BUFFER_COUNT];
 int tft_buffers_flag[TFT_BUFFER_COUNT];
 int tft_buffer_tail, tft_buffer_head;
+int tft_render_task_exit;
 
 void tft_render_task(void *param) {
-    while (true) {
+    while (tft_render_task_exit == 0) {
         if (tft_buffer_head == tft_buffer_tail) {
             vTaskDelay(pdMS_TO_TICKS(5));
             continue;
@@ -126,6 +127,7 @@ void tft_render_task(void *param) {
         tft_buffers_flag[tft_buffer_tail] = 0;
         tft_buffer_tail = (tft_buffer_tail + 1) % TFT_BUFFER_COUNT;
     }
+    vTaskDelete(NULL); // 终止当前任务
 }
 
 void tft_init() {
@@ -230,8 +232,15 @@ void tft_init() {
         tft_buffers_flag[i] = 0;
     }
     tft_buffer_tail = tft_buffer_head = 0;
+    tft_render_task_exit = 0;
 
     xTaskCreatePinnedToCore(tft_render_task, "tft_render_task", 4096, NULL, 5, 0, 1);
+}
+
+void tft_release() {
+    tft_render_task_exit = 1;
+    spi_bus_remove_device(spi_handle);
+    spi_bus_free(SPI_HOST);
 }
 
 void tft_set_direction() {

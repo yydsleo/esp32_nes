@@ -40,6 +40,9 @@
 #include "InfoNES_Mapper.h"
 #include "InfoNES_pAPU.h"
 #include "K6502.h"
+#include <stdio.h>
+#include <stdint.h>
+#include "esp_timer.h"
 
 /*-------------------------------------------------------------------*/
 /*  NES resources                                                    */
@@ -602,9 +605,15 @@ void InfoNES_Cycle()
 #endif
 
   // Emulation loop
+  uint64_t t1, t2, t3, t4, t5, t6;
+  uint64_t c1 = 0, c2 = 0;
+  uint64_t at1 = 0, at2 = 0;
+  int fps = 0;
   for (;;)
   {    
     int nStep;
+
+    t1 = esp_timer_get_time();
 
     // Set a flag if a scanning line is a hit in the sprite #0
     if ( SpriteJustHit == PPU_Scanline &&
@@ -633,6 +642,7 @@ void InfoNES_Cycle()
       K6502_Step( STEP_PER_SCANLINE );
     }
 
+    t2 = esp_timer_get_time();
     // Frame IRQ in H-Sync
     FrameStep += STEP_PER_SCANLINE;
     if ( FrameStep > STEP_PER_FRAME && FrameIRQ_Enable )
@@ -641,16 +651,32 @@ void InfoNES_Cycle()
       IRQ_REQ;
       APU_Reg[ 0x4015 ] |= 0x40;
     }
+    t3 = esp_timer_get_time();
+
 
     // A mapper function in H-Sync
     MapperHSync();
     
+    t4 = esp_timer_get_time();
     // A function in H-Sync
     if ( InfoNES_HSync() == -1 )
       return;  // To the menu screen
 
+    t5 = esp_timer_get_time();
     // HSYNC Wait
     InfoNES_Wait();
+    t6 = esp_timer_get_time();
+    at1 += t6 - t1;
+    if (t6 - t1 > 1000) {
+      continue;
+      printf("diff: %lld total t: %lld t: %lld %lld %lld %lld %lld %lld\n",
+            c2 - c1,
+            at1,
+            t2 - t1, t3 - t2, t4 - t3, t5 - t4, t6 - t5, t6 - t1);
+      c1 = c2;
+      at1 = 0;
+    }
+    c2++;
   }
 }
 

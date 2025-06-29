@@ -52,6 +52,7 @@ void tft_write_16bit(uint16_t val);
 
 void tft_reset();
 void tft_init();
+void tft_release();
 void tft_set_direction();
 void tft_set_window(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey);
 void tft_clear_screen(uint64_t color);

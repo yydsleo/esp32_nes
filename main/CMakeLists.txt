@@ -17,21 +17,23 @@ idf_component_register(SRCS
 "touch.cpp"
 "sd.cpp"
 "sound.cpp"
+# "button.cpp"
+# "usb.cpp"
 # "xbox.c"
 # "esp_hidd_prf_api.c"
 # "hid_device_le_prf.c"
 # "hid_dev.c"
 # "gattc_profile.c"
-# ${LVGL0}
-# ${LVGL1}
-# ${LVGL2}
-# ${LVGL3}
-# ${LVGL4}
-# ${LVGL5}
-# ${LVGL6}
-# ${LVGL7}
-# ${LVGL8}
-# ${LVGL9}
+${LVGL0}
+${LVGL1}
+${LVGL2}
+${LVGL3}
+${LVGL4}
+${LVGL5}
+${LVGL6}
+${LVGL7}
+${LVGL8}
+${LVGL9}
 ../components/lvgl/examples/porting/lv_port_disp_template.c
 ../components/lvgl/examples/porting/lv_port_indev_template.c
 # nes
