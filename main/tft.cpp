@@ -117,7 +117,7 @@ int tft_render_task_exit;
 
 void tft_render_task(void *param) {
     while (tft_render_task_exit == 0) {
-        if (tft_buffer_head == tft_buffer_tail) {
+        if (tft_buffers_flag[tft_buffer_tail] == 0) {
             vTaskDelay(pdMS_TO_TICKS(5));
             continue;
         }
@@ -388,8 +388,9 @@ void tft_full_rectangle_batch_buffer(uint16_t sx, uint16_t sy, uint16_t ex, uint
 uint16_t *get_avaiable_buf() {
     while (true) {
         if (tft_buffers_flag[tft_buffer_head] == 1) {
-            vTaskDelay(pdMS_TO_TICKS(5));
-            continue;
+            // vTaskDelay(pdMS_TO_TICKS(5));
+            // continue;
+            return NULL;
         }
         return tft_buffers[tft_buffer_head];
     }

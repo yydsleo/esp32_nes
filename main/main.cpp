@@ -268,6 +268,20 @@ void app_main(void)
     tft_clear_screen(-1);
     touch_init();
 
+    /*
+    uint8_t color = 0;
+    while (true) {
+        uint16_t *buf = get_avaiable_buf();
+        memset(buf, color, SCREEN_HEIGHT * SCREEN_WIDTH * 2);
+        if (color >= 0x0ff) {
+            color = 0;
+        } else {
+            color++;
+        }
+        render_async(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+        get_fps();
+    }
+        */
     printf("lvgl start\n");
     lvgl_startup();
 
@@ -336,7 +350,11 @@ void InfoNES_LoadFrame() {
     int	x, y;
     WORD *pw;	
 
+    get_fps();
     uint16_t *buf = get_avaiable_buf();
+    if (buf == NULL) {
+        return;
+    }
     pw = WorkFrame;
 
     for(y=0; y<NES_DISP_HEIGHT; y++){
@@ -352,7 +370,6 @@ void InfoNES_LoadFrame() {
     render_async(0, 0, NES_DISP_WIDTH, NES_DISP_HEIGHT);
 
     vTaskDelay(pdMS_TO_TICKS(1));
-    get_fps();
 }
 
 void InfoNES_PadState(DWORD *pdwPad1, DWORD *pdwPad2, DWORD *pdwSystem)
@@ -415,15 +432,21 @@ void InfoNES_SoundClose(void) {
     sound_stop();
 }
 
-#define SOUND_BUFFER_SIZE 735
+#define SOUND_BUFFER_SIZE 735 * 4
 uint8_t nes_sound_buffer[SOUND_BUFFER_SIZE];
 /* Sound Output 5 Waves - 2 Pulse, 1 Triangle, 1 Noise. 1 DPCM */
 void InfoNES_SoundOutput(int samples, BYTE *wave1, BYTE *wave2, BYTE *wave3, BYTE *wave4, BYTE *wave5) {
     for (int i = 0; i < samples; i++) {
         int mixed = ((int)wave1[i] + (int)wave2[i] + (int)wave3[i] + (int)wave4[i] + (int)wave5[i]) / 5;
-        nes_sound_buffer[i] = (uint8_t)(mixed * 0.1);
+        mixed = (mixed - 128) * 256;
+        mixed = mixed * 0.1; // 调整音量
+
+        nes_sound_buffer[i * 4] = (uint8_t)(mixed & 0xff);
+        nes_sound_buffer[i * 4 + 1] = (uint8_t)((mixed >> 8) & 0xff);
+        nes_sound_buffer[i * 4 + 2] = (uint8_t)(mixed & 0xff);
+        nes_sound_buffer[i * 4 + 3] = (uint8_t)((mixed >> 8) & 0xff);
     }
-    sound_play_async(nes_sound_buffer, samples);
+    sound_play_async(nes_sound_buffer, samples * 4);
 }
 
 void InfoNES_MessageBox(char *pszMsg, ...){}

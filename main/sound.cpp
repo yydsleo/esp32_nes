@@ -15,17 +15,21 @@ static const char* TAG = "main";
 #define DATA_BUF_LEN 735
 
 
-const size_t SOUND_BUFFER_LEN = 20;
+const size_t SOUND_BUFFER_LEN = 2;
 uint8_t *sound_buffers[SOUND_BUFFER_LEN];
 size_t sound_buffers_len[SOUND_BUFFER_LEN];
+size_t sound_buffers_flag[SOUND_BUFFER_LEN];
 int sound_buffer_tail, sound_buffer_head;
 
 int sound_enable = 0;
+
+int FRAME_DATA_SIZE;
+
 void play_wav_data(void *arg)
 {
     uint64_t total_play = 0;
     while (1) {
-        if (sound_buffer_tail == sound_buffer_head) {
+        if (sound_buffers_flag[sound_buffer_tail] == 0) {
             vTaskDelay(pdMS_TO_TICKS(5));
             continue;
         }
@@ -33,10 +37,14 @@ void play_wav_data(void *arg)
         size_t bytes_read = sound_buffers_len[sound_buffer_tail];
         total_play = total_play + bytes_read;
 
+        SOUND_SD_HIGH();
         uint64_t time1 = esp_timer_get_time();
         sound_play(buffer, bytes_read);
         uint64_t time2 = esp_timer_get_time();
+        // printf("byte: %d, time: %lld\n", bytes_read, time2 - time1);
+        SOUND_SD_LOW();
         sound_buffers_len[sound_buffer_tail] = 0;
+        sound_buffers_flag[sound_buffer_tail] = 0;
         sound_buffer_tail = (sound_buffer_tail + 1) % SOUND_BUFFER_LEN;
     }
 }
@@ -60,6 +68,8 @@ void sound_spi_init() {
         .data_in_num = -1
     };
 
+    FRAME_DATA_SIZE = SAMPLE_RATE * 2 * 2;
+
     i2s_driver_install(I2S_NUM_1, &i2s_config, 0, NULL);
     i2s_set_pin(I2S_NUM_1, &pin_config);
     sound_enable = 1;
@@ -71,26 +81,22 @@ void sound_init() {
     sound_spi_init();
     // 启动定时任务来播放音频
     for (int i = 0; i < SOUND_BUFFER_LEN; i++) {
-        sound_buffers[i] = (uint8_t*)heap_caps_malloc(SAMPLE_RATE/20, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
+        sound_buffers[i] = (uint8_t*)heap_caps_malloc(FRAME_DATA_SIZE, MALLOC_CAP_8BIT |MALLOC_CAP_SPIRAM);
         sound_buffers_len[i] = 0;
+        sound_buffers_flag[i] = 0;
     }
     sound_buffer_tail = sound_buffer_head = 0;
     xTaskCreatePinnedToCore(play_wav_data, "play_wav_data", 4096, NULL, 5, 0, 1);
 }
 
 void sound_play(uint8_t *data, size_t len) {
-    if (!sound_enable) {
-        i2s_start(I2S_NUM_1);
-        SOUND_SD_HIGH();
-        sound_enable = 1;
-    }
     size_t bytes_written;
     i2s_write(I2S_NUM_1, data, len, &bytes_written, portMAX_DELAY);
 }
 
 void sound_stop() {
-    i2s_stop(I2S_NUM_1);
-    i2s_zero_dma_buffer(I2S_NUM_1);
+    // i2s_stop(I2S_NUM_1);
+    // i2s_zero_dma_buffer(I2S_NUM_1);
     SOUND_SD_LOW();
     vTaskDelay(pdMS_TO_TICKS(50));  // 等待 50ms
     sound_enable = 0;
@@ -98,18 +104,38 @@ void sound_stop() {
 
 void sound_play_async(uint8_t *data, size_t len) {
     while (true) {
-        if (sound_buffers_len[sound_buffer_head] != 0) {
-            printf("wait wait \n");
+        if (sound_buffers_flag[sound_buffer_head] == 1) {
             vTaskDelay(pdMS_TO_TICKS(1));
             continue;
         }
-        if (len > SAMPLE_RATE) {
-            ESP_LOGE("sound", "sound buffer too small");
+        if (len > FRAME_DATA_SIZE) {
+            perror("sound buffer too small");
             return;
         }
-        memcpy(sound_buffers[sound_buffer_head], data, len);
-        sound_buffers_len[sound_buffer_head] = len;
-        sound_buffer_head = (sound_buffer_head + 1) % SOUND_BUFFER_LEN;
+        // printf("len: %d\n", sound_buffers_len[sound_buffer_head]);
+        int old_len = sound_buffers_len[sound_buffer_head];
+        int remain_len = 0;
+        if (old_len + len <= FRAME_DATA_SIZE) {
+            memcpy(sound_buffers[sound_buffer_head] + old_len, data, len);
+            old_len += len;
+            sound_buffers_len[sound_buffer_head] = old_len;
+        } else {
+            remain_len = old_len + len - FRAME_DATA_SIZE;
+            memcpy(sound_buffers[sound_buffer_head] + old_len, data, FRAME_DATA_SIZE - old_len);
+            old_len = FRAME_DATA_SIZE;
+        }
+
+        // 填充完1s的数据了，可以播放了
+        if (old_len == FRAME_DATA_SIZE) {
+            sound_buffers_flag[sound_buffer_head] = 1;
+            sound_buffers_len[sound_buffer_head] = FRAME_DATA_SIZE;
+            sound_buffer_head = (sound_buffer_head + 1) % SOUND_BUFFER_LEN;
+        }
+        // 此时拷贝多出来的数据要填充到下一个位置
+        if (remain_len > 0) {
+            memcpy(sound_buffers[sound_buffer_head], data + len - remain_len, remain_len);
+            sound_buffers_len[sound_buffer_head] = remain_len;
+        }
         break;
     }
 }
